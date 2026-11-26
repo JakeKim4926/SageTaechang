@@ -18,6 +18,11 @@ BEGIN_MESSAGE_MAP(SageCompanyOrderPanel, CWnd)
 	ON_BN_CLICKED(ID_COORDER_MOVE_UP_BTN, &SageCompanyOrderPanel::OnMoveUp)
 	ON_BN_CLICKED(ID_COORDER_MOVE_DOWN_BTN, &SageCompanyOrderPanel::OnMoveDown)
 	ON_NOTIFY(LVN_ITEMCHANGED, ID_COORDER_LIST, &SageCompanyOrderPanel::OnListSelChanged)
+	ON_NOTIFY(LVN_BEGINDRAG, ID_COORDER_LIST, &SageCompanyOrderPanel::OnListBeginDrag)
+	ON_WM_MOUSEMOVE()
+	ON_WM_LBUTTONUP()
+	ON_WM_CAPTURECHANGED()
+	ON_WM_TIMER()
 END_MESSAGE_MAP()
 
 SageCompanyOrderPanel::SageCompanyOrderPanel()
@@ -26,7 +31,9 @@ SageCompanyOrderPanel::SageCompanyOrderPanel()
 	, m_nDividerTop(0)
 	, m_nPanelState(SAGE_CO_PANEL_IDLE)
 	, m_nSelectedOrderId(0)
-	, m_bRebuildingList(FALSE) {
+	, m_bRebuildingList(FALSE)
+	, m_nDragItem(SAGE_LIST_NO_ITEM)
+	, m_nDropItem(SAGE_LIST_NO_ITEM) {
 }
 
 BOOL SageCompanyOrderPanel::Create(CWnd* pParent, UINT nId) {
@@ -377,8 +384,12 @@ void SageCompanyOrderPanel::FillEditFromSelection() {
 }
 
 BOOL SageCompanyOrderPanel::FindSelectedDto(SageReceivableCompanyOrderDto& outDto) const {
+	return FindOrderDto(m_nSelectedOrderId, outDto);
+}
+
+BOOL SageCompanyOrderPanel::FindOrderDto(int nOrderId, SageReceivableCompanyOrderDto& outDto) const {
 	for (int i = 0; i < m_arrOrders.GetSize(); ++i) {
-		if (m_arrOrders[i].nOrderId == m_nSelectedOrderId) {
+		if (m_arrOrders[i].nOrderId == nOrderId) {
 			outDto = m_arrOrders[i];
 			return TRUE;
 		}
@@ -625,4 +636,129 @@ void SageCompanyOrderPanel::OnListSelChanged(NMHDR* pNMHDR, LRESULT* pResult) {
 	FillEditFromSelection();
 	Invalidate(FALSE);
 	UpdatePanelState();
+}
+
+void SageCompanyOrderPanel::OnListBeginDrag(NMHDR* pNMHDR, LRESULT* pResult) {
+	NMLISTVIEW* pNM = reinterpret_cast<NMLISTVIEW*>(pNMHDR);
+	*pResult = 0;
+	if (m_nPanelState != SAGE_CO_PANEL_IDLE || pNM->iItem < 0)
+		return;
+
+	m_nDragItem = pNM->iItem;
+	m_nDropItem = SAGE_LIST_NO_ITEM;
+	SetCapture();
+	SetTimer(ID_COORDER_DRAG_SCROLL_TIMER, SAGE_CO_DRAG_SCROLL_TIMER_MS, NULL);
+}
+
+void SageCompanyOrderPanel::OnMouseMove(UINT nFlags, CPoint point) {
+	if (m_nDragItem != SAGE_LIST_NO_ITEM)
+		UpdateDragTarget();
+	CWnd::OnMouseMove(nFlags, point);
+}
+
+void SageCompanyOrderPanel::OnTimer(UINT_PTR nIDEvent) {
+	if (nIDEvent == ID_COORDER_DRAG_SCROLL_TIMER && m_nDragItem != SAGE_LIST_NO_ITEM) {
+		ScrollListDuringDrag();
+		UpdateDragTarget();
+		return;
+	}
+	CWnd::OnTimer(nIDEvent);
+}
+
+void SageCompanyOrderPanel::OnLButtonUp(UINT nFlags, CPoint point) {
+	if (m_nDragItem == SAGE_LIST_NO_ITEM) {
+		CWnd::OnLButtonUp(nFlags, point);
+		return;
+	}
+
+	int nSourceItem = m_nDragItem;
+	int nTargetItem = m_nDropItem;
+	EndDrag();
+	MoveItemToListPosition(nSourceItem, nTargetItem);
+}
+
+void SageCompanyOrderPanel::OnCaptureChanged(CWnd* pWnd) {
+	if (m_nDragItem != SAGE_LIST_NO_ITEM)
+		EndDrag();
+	CWnd::OnCaptureChanged(pWnd);
+}
+
+CPoint SageCompanyOrderPanel::GetCursorInList() const {
+	CPoint pt;
+	::GetCursorPos(&pt);
+	m_wndList.ScreenToClient(&pt);
+	return pt;
+}
+
+void SageCompanyOrderPanel::ScrollListDuringDrag() {
+	int nCount = m_wndList.GetItemCount();
+	int nTopIndex = m_wndList.GetTopIndex();
+	CRect rcTopRow;
+	if (nCount <= 0 || !m_wndList.GetItemRect(nTopIndex, rcTopRow, LVIR_BOUNDS))
+		return;
+
+	CRect rcClient;
+	m_wndList.GetClientRect(&rcClient);
+	CPoint pt = GetCursorInList();
+	if (pt.y < rcTopRow.top && nTopIndex > 0) {
+		m_wndList.EnsureVisible(nTopIndex - 1, FALSE);
+		return;
+	}
+	int nNextIndex = nTopIndex + m_wndList.GetCountPerPage();
+	if (pt.y >= rcClient.bottom && nNextIndex < nCount)
+		m_wndList.EnsureVisible(nNextIndex, FALSE);
+}
+
+void SageCompanyOrderPanel::UpdateDragTarget() {
+	int nCount = m_wndList.GetItemCount();
+	int nTopIndex = m_wndList.GetTopIndex();
+	CRect rcTopRow;
+	if (nCount <= 0 || !m_wndList.GetItemRect(nTopIndex, rcTopRow, LVIR_BOUNDS))
+		return;
+
+	CPoint pt = GetCursorInList();
+	pt.x = rcTopRow.CenterPoint().x;
+	int nTarget = m_wndList.HitTest(pt);
+	if (nTarget == SAGE_LIST_NO_ITEM) {
+		if (pt.y < rcTopRow.top)
+			nTarget = nTopIndex;
+		else
+			nTarget = min(nTopIndex + m_wndList.GetCountPerPage(), nCount) - 1;
+	}
+
+	m_nDropItem = nTarget;
+	if (nTarget == m_nDragItem)
+		m_wndList.SetDropLine(SAGE_LIST_NO_ITEM, FALSE);
+	else
+		m_wndList.SetDropLine(nTarget, nTarget > m_nDragItem ? TRUE : FALSE);
+}
+
+void SageCompanyOrderPanel::EndDrag() {
+	m_nDragItem = SAGE_LIST_NO_ITEM;
+	m_nDropItem = SAGE_LIST_NO_ITEM;
+	KillTimer(ID_COORDER_DRAG_SCROLL_TIMER);
+	m_wndList.SetDropLine(SAGE_LIST_NO_ITEM, FALSE);
+	if (GetCapture() == this)
+		ReleaseCapture();
+}
+
+void SageCompanyOrderPanel::MoveItemToListPosition(int nSourceItem, int nTargetItem) {
+	if (nTargetItem == SAGE_LIST_NO_ITEM || nTargetItem == nSourceItem)
+		return;
+
+	SageReceivableCompanyOrderDto dto;
+	SageReceivableCompanyOrderDto dtoTarget;
+	if (!FindOrderDto(static_cast<int>(m_wndList.GetItemData(nSourceItem)), dto) ||
+		!FindOrderDto(static_cast<int>(m_wndList.GetItemData(nTargetItem)), dtoTarget))
+		return;
+
+	int nOldSortOrder = dto.nSortOrder;
+	dto.nSortOrder = dtoTarget.nSortOrder;
+	CString strError;
+	if (sageDBMgr.GetReceivableCompanyOrderService()->ChangeCompanyOrder(dto, nOldSortOrder, strError) == FALSE) {
+		ShowSageMessageBox(strError, MB_ICONERROR);
+		return;
+	}
+	m_nSelectedOrderId = dto.nOrderId;
+	RefreshList();
 }

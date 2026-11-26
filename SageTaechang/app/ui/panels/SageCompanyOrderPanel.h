@@ -33,6 +33,11 @@ protected:
     afx_msg void OnMoveUp();
     afx_msg void OnMoveDown();
     afx_msg void OnListSelChanged(NMHDR* pNMHDR, LRESULT* pResult);
+    afx_msg void OnListBeginDrag(NMHDR* pNMHDR, LRESULT* pResult);
+    afx_msg void OnMouseMove(UINT nFlags, CPoint point);
+    afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
+    afx_msg void OnCaptureChanged(CWnd* pWnd);
+    afx_msg void OnTimer(UINT_PTR nIDEvent);
     DECLARE_MESSAGE_MAP()
 
 private:
@@ -54,6 +59,12 @@ private:
     void MoveSelected(int nOffset);
     int  FindSelectedIndex() const;
     BOOL FindSelectedDto(SageReceivableCompanyOrderDto& outDto) const;
+    BOOL FindOrderDto(int nOrderId, SageReceivableCompanyOrderDto& outDto) const;
+    CPoint GetCursorInList() const;
+    void ScrollListDuringDrag();
+    void UpdateDragTarget();
+    void EndDrag();
+    void MoveItemToListPosition(int nSourceItem, int nTargetItem);
 
 private:
     CSageSectionLabel m_wndCrudSection;
@@ -81,5 +92,7 @@ private:
     CString m_strSearchKeyword;
     int m_nSelectedOrderId;
     BOOL m_bRebuildingList;
+    int m_nDragItem;
+    int m_nDropItem;
     CArray<SageReceivableCompanyOrderDto, SageReceivableCompanyOrderDto&> m_arrOrders;
 };
