@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "app/infra/db/SageReceivableCompanyOrderRepository.h"
 #include "app/infra/db/RepositoryHelper.h"
+#include "SageDefine.h"
 
 SageReceivableCompanyOrderRepository::SageReceivableCompanyOrderRepository(SqlContext* pSqlContext) {
     m_pSqlContext = pSqlContext;
@@ -61,6 +62,34 @@ BOOL SageReceivableCompanyOrderRepository::Insert(const SageReceivableCompanyOrd
     sqlite3_finalize(pStatement);
 
     return TRUE;
+}
+
+BOOL SageReceivableCompanyOrderRepository::InsertAtSortOrder(
+    const SageReceivableCompanyOrderDto& dto,
+    int& nNewOrderId,
+    CString& strError
+) {
+    CString strRollbackError;
+
+    nNewOrderId = 0;
+
+    if (m_pSqlContext == NULL || m_pSqlContext->IsOpened() == FALSE) {
+        strError = _T("SQLite DB가 열려 있지 않습니다.");
+        return FALSE;
+    }
+
+    if (m_pSqlContext->BeginTransaction(strError) == FALSE) {
+        return FALSE;
+    }
+
+    if (ShiftSortOrderRange(dto.nSortOrder, INT_MAX, SAGE_CO_ORDER_STEP, 0, strError) == FALSE ||
+        Insert(dto, nNewOrderId, strError) == FALSE) {
+        m_pSqlContext->Rollback(strRollbackError);
+        nNewOrderId = 0;
+        return FALSE;
+    }
+
+    return m_pSqlContext->Commit(strError);
 }
 
 BOOL SageReceivableCompanyOrderRepository::SelectAll(
@@ -257,6 +286,98 @@ BOOL SageReceivableCompanyOrderRepository::SwapSortOrder(
     }
 
     return m_pSqlContext->Commit(strError);
+}
+
+BOOL SageReceivableCompanyOrderRepository::UpdateWithSortOrderShift(
+    const SageReceivableCompanyOrderDto& dto,
+    int nOldSortOrder,
+    int& nAffectedCount,
+    CString& strError
+) {
+    CString strRollbackError;
+    int nFirstSortOrder;
+    int nLastSortOrder;
+    int nDelta;
+
+    nAffectedCount = 0;
+
+    if (m_pSqlContext == NULL || m_pSqlContext->IsOpened() == FALSE) {
+        strError = _T("SQLite DB가 열려 있지 않습니다.");
+        return FALSE;
+    }
+
+    if (dto.nSortOrder < nOldSortOrder) {
+        nFirstSortOrder = dto.nSortOrder;
+        nLastSortOrder = nOldSortOrder - SAGE_CO_ORDER_STEP;
+        nDelta = SAGE_CO_ORDER_STEP;
+    } else {
+        nFirstSortOrder = nOldSortOrder + SAGE_CO_ORDER_STEP;
+        nLastSortOrder = dto.nSortOrder;
+        nDelta = -SAGE_CO_ORDER_STEP;
+    }
+
+    if (m_pSqlContext->BeginTransaction(strError) == FALSE) {
+        return FALSE;
+    }
+
+    if (ShiftSortOrderRange(nFirstSortOrder, nLastSortOrder, nDelta, dto.nOrderId, strError) == FALSE ||
+        Update(dto, nAffectedCount, strError) == FALSE) {
+        m_pSqlContext->Rollback(strRollbackError);
+        nAffectedCount = 0;
+        return FALSE;
+    }
+
+    return m_pSqlContext->Commit(strError);
+}
+
+BOOL SageReceivableCompanyOrderRepository::ShiftSortOrderRange(
+    int nFirstSortOrder,
+    int nLastSortOrder,
+    int nDelta,
+    int nExceptOrderId,
+    CString& strError
+) {
+    sqlite3* pDb;
+    sqlite3_stmt* pStatement;
+    CStringA strSqlA;
+    int nResult;
+
+    pDb = m_pSqlContext->GetDb();
+    pStatement = NULL;
+
+    strSqlA =
+        "UPDATE SageReceivableCompanyOrder SET "
+        "    sort_order = sort_order + ?, "
+        "    updated_at = CURRENT_TIMESTAMP "
+        "WHERE sort_order BETWEEN ? AND ? "
+        "  AND order_id <> ?;";
+
+    nResult = sqlite3_prepare_v2(pDb, strSqlA.GetString(), -1, &pStatement, NULL);
+
+    if (nResult != SQLITE_OK) {
+        strError = RepositoryHelper::GetLastError(pDb);
+        return FALSE;
+    }
+
+    if (RepositoryHelper::BindInt(pStatement, 1, nDelta, strError) == FALSE ||
+        RepositoryHelper::BindInt(pStatement, 2, nFirstSortOrder, strError) == FALSE ||
+        RepositoryHelper::BindInt(pStatement, 3, nLastSortOrder, strError) == FALSE ||
+        RepositoryHelper::BindInt(pStatement, 4, nExceptOrderId, strError) == FALSE) {
+        sqlite3_finalize(pStatement);
+        return FALSE;
+    }
+
+    nResult = sqlite3_step(pStatement);
+
+    if (nResult != SQLITE_DONE) {
+        strError = RepositoryHelper::GetLastError(pDb);
+        sqlite3_finalize(pStatement);
+        return FALSE;
+    }
+
+    sqlite3_finalize(pStatement);
+
+    return TRUE;
 }
 
 BOOL SageReceivableCompanyOrderRepository::DeleteByOrderId(int nOrderId, int& nAffectedCount, CString& strError) {

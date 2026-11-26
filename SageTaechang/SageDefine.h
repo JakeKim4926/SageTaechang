@@ -974,6 +974,7 @@ constexpr int SAGE_CO_ORDER_TEXT_MAX     = 6;
 constexpr int SAGE_CO_NAME_TEXT_LEFT_PAD = 6;
 constexpr int SAGE_CO_COMPANY_EDIT_MIN_WIDTH = 80;
 constexpr int SAGE_CO_ORDER_FIRST        = 1;
+constexpr int SAGE_CO_ORDER_STEP         = 1;
 constexpr LPCWSTR SAGE_UI_CO_ORDER_FORMAT = L"%d";
 
 constexpr UINT ID_COORDER_ORDER_EDIT    = 41082;
@@ -1000,4 +1001,3 @@ constexpr LPCWSTR SAGE_UI_CO_COMPANY_REQUIRED   = L"법인명을 입력하세요
 constexpr LPCWSTR SAGE_UI_CO_SELECT_REQUIRED    = L"처리할 법인을 선택하세요.";
 constexpr LPCWSTR SAGE_UI_CO_DELETE_CONFIRM_FMT = L"'%s' 법인을 삭제하시겠습니까?";
 constexpr LPCWSTR SAGE_UI_CO_COMPANY_DUPLICATE  = L"이미 등록된 법인명입니다.";
-constexpr LPCWSTR SAGE_UI_CO_ORDER_DUPLICATE    = L"이미 등록된 출력 순서입니다.";

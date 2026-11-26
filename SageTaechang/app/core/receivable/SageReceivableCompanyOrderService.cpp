@@ -43,8 +43,7 @@ BOOL SageReceivableCompanyOrderService::AddCompanyOrder(
     }
 
     if (bSortOrderExists == TRUE) {
-        strError = SAGE_UI_CO_ORDER_DUPLICATE;
-        return FALSE;
+        return m_pRepository->InsertAtSortOrder(dto, nNewOrderId, strError);
     }
 
     return m_pRepository->Insert(dto, nNewOrderId, strError);
@@ -87,6 +86,7 @@ BOOL SageReceivableCompanyOrderService::LoadCompanyOrder(
 
 BOOL SageReceivableCompanyOrderService::ChangeCompanyOrder(
     const SageReceivableCompanyOrderDto& dto,
+    int nOldSortOrder,
     CString& strError
 ) {
     BOOL bExists;
@@ -125,11 +125,10 @@ BOOL SageReceivableCompanyOrderService::ChangeCompanyOrder(
     }
 
     if (bSortOrderExists == TRUE) {
-        strError = SAGE_UI_CO_ORDER_DUPLICATE;
-        return FALSE;
-    }
-
-    if (m_pRepository->Update(dto, nAffectedCount, strError) == FALSE) {
+        if (m_pRepository->UpdateWithSortOrderShift(dto, nOldSortOrder, nAffectedCount, strError) == FALSE) {
+            return FALSE;
+        }
+    } else if (m_pRepository->Update(dto, nAffectedCount, strError) == FALSE) {
         return FALSE;
     }
 

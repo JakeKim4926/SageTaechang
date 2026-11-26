@@ -507,13 +507,14 @@ void SageCompanyOrderPanel::OnSave() {
 	if (!FindSelectedDto(dto))
 		return;
 
+	int nOldSortOrder = dto.nSortOrder;
 	dto.strCompanyName = strCompanyName;
 	strOrderStr.Trim();
 	if (!strOrderStr.IsEmpty())
 		dto.nSortOrder = _wtoi(strOrderStr);
 
 	CString strError;
-	if (sageDBMgr.GetReceivableCompanyOrderService()->ChangeCompanyOrder(dto, strError) == FALSE) {
+	if (sageDBMgr.GetReceivableCompanyOrderService()->ChangeCompanyOrder(dto, nOldSortOrder, strError) == FALSE) {
 		ShowSageMessageBox(strError, MB_ICONERROR);
 		return;
 	}
