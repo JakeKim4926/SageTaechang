@@ -80,5 +80,6 @@ private:
     int m_nPanelState;
     CString m_strSearchKeyword;
     int m_nSelectedOrderId;
+    BOOL m_bRebuildingList;
     CArray<SageReceivableCompanyOrderDto, SageReceivableCompanyOrderDto&> m_arrOrders;
 };

@@ -25,7 +25,8 @@ SageCompanyOrderPanel::SageCompanyOrderPanel()
 	, m_rectEditCard(0, 0, 0, 0)
 	, m_nDividerTop(0)
 	, m_nPanelState(SAGE_CO_PANEL_IDLE)
-	, m_nSelectedOrderId(0) {
+	, m_nSelectedOrderId(0)
+	, m_bRebuildingList(FALSE) {
 }
 
 BOOL SageCompanyOrderPanel::Create(CWnd* pParent, UINT nId) {
@@ -395,6 +396,8 @@ void SageCompanyOrderPanel::RefreshList() {
 		return;
 	}
 
+	int nTopIndex = m_wndList.GetTopIndex();
+	m_bRebuildingList = TRUE;
 	m_wndList.SetRedraw(FALSE);
 	m_wndList.DeleteAllItems();
 	CString strFilterLower = m_strSearchKeyword;
@@ -414,15 +417,24 @@ void SageCompanyOrderPanel::RefreshList() {
 		m_wndList.SetItemText(nItem, 1, dto.strCompanyName);
 		m_wndList.SetItemData(nItem, static_cast<DWORD_PTR>(dto.nOrderId));
 	}
+	if (m_wndList.GetItemCount() > 0) {
+		m_wndList.EnsureVisible(m_wndList.GetItemCount() - 1, FALSE);
+		m_wndList.EnsureVisible(min(nTopIndex, m_wndList.GetItemCount() - 1), FALSE);
+	}
+	BOOL bSelectionRestored = FALSE;
 	if (m_nSelectedOrderId > 0) {
 		for (int i = 0; i < m_wndList.GetItemCount(); ++i) {
 			if (static_cast<int>(m_wndList.GetItemData(i)) != m_nSelectedOrderId)
 				continue;
 			m_wndList.SetItemState(i, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
 			m_wndList.EnsureVisible(i, FALSE);
+			bSelectionRestored = TRUE;
 			break;
 		}
 	}
+	m_bRebuildingList = FALSE;
+	if (bSelectionRestored && m_nPanelState == SAGE_CO_PANEL_IDLE)
+		FillEditFromSelection();
 	UpdatePanelState();
 	Invalidate(FALSE);
 	m_wndList.SetRedraw(TRUE);
@@ -591,12 +603,16 @@ void SageCompanyOrderPanel::OnSearch() {
 	m_nSelectedOrderId = 0;
 	m_wndOrderEdit.SetWindowTextW(CString());
 	m_wndCompanyEdit.SetWindowTextW(CString());
+	if (m_wndList.GetItemCount() > 0)
+		m_wndList.EnsureVisible(0, FALSE);
 	RefreshList();
 }
 
 void SageCompanyOrderPanel::OnListSelChanged(NMHDR* pNMHDR, LRESULT* pResult) {
 	UNREFERENCED_PARAMETER(pNMHDR);
 	*pResult = 0;
+	if (m_bRebuildingList)
+		return;
 
 	int nSel = m_wndList.GetNextItem(SAGE_LIST_NO_ITEM, LVNI_SELECTED);
 	m_nSelectedOrderId = (nSel >= 0) ? static_cast<int>(m_wndList.GetItemData(nSel)) : 0;
