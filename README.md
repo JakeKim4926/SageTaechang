@@ -7,6 +7,10 @@
 ![PowerShell](https://img.shields.io/badge/PowerShell-Excel%20COM-5391FE)
 ![Windows](https://img.shields.io/badge/Windows-Desktop-0078D6)
 
+![단가 계산 화면](docs/images/screen-price-calc.png)
+
+<sub>단가 계산 화면. 법인과 단가는 가상의 예시 데이터입니다.</sub>
+
 [릴리스 노트](docs/RELEASE_NOTES.md) · [리팩토링 계획](docs/decisions/REFACTORING_PLAN.md) · [병합 기록](docs/decisions/PR_LOG.md) · [기술부채 로그](docs/DEBT_LOG.md)
 
 ## 개요
