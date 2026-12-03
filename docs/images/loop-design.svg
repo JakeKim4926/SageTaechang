@@ -113,6 +113,6 @@
 
   <!-- notes -->
   <text x="30" y="665" class="r">강제 게이트 없음 — 자동 테스트 · CI · 훅 미구성</text>
-  <text x="30" y="685" class="r">MSBuild 실행 · push · 배포는 사람만</text>
+  <text x="30" y="685" class="r">기본 정책: MSBuild · push · 배포는 사람 — 사람이 승인하면 검증 생략 가능</text>
   <text x="30" y="705" class="c">지침: CLAUDE.md · 로컬 skill   |   실제로 막는 것: 컴파일러 + 사람 확인</text>
 </svg>
