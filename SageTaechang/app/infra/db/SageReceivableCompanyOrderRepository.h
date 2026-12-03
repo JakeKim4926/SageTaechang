@@ -11,9 +11,15 @@ public:
 
 public:
     BOOL Insert(const SageReceivableCompanyOrderDto& dto, int& nNewOrderId, CString& strError);
+    BOOL InsertAtSortOrder(const SageReceivableCompanyOrderDto& dto, int& nNewOrderId, CString& strError);
     BOOL SelectAll(CArray<SageReceivableCompanyOrderDto, SageReceivableCompanyOrderDto&>& arrOrder, CString& strError);
     BOOL SelectByCompanyName(const CString& strCompanyName, SageReceivableCompanyOrderDto& dto, BOOL& bFound, CString& strError);
     BOOL Update(const SageReceivableCompanyOrderDto& dto, int& nAffectedCount, CString& strError);
+    BOOL UpdateWithSortOrderShift(
+        const SageReceivableCompanyOrderDto& dto,
+        int nOldSortOrder,
+        int& nAffectedCount,
+        CString& strError);
     BOOL SwapSortOrder(
         const SageReceivableCompanyOrderDto& dtoFirst,
         const SageReceivableCompanyOrderDto& dtoSecond,
@@ -25,6 +31,12 @@ public:
 
 private:
     BOOL FillDto(sqlite3_stmt* pStatement, SageReceivableCompanyOrderDto& dto);
+    BOOL ShiftSortOrderRange(
+        int nFirstSortOrder,
+        int nLastSortOrder,
+        int nDelta,
+        int nExceptOrderId,
+        CString& strError);
 
 private:
     SqlContext* m_pSqlContext;

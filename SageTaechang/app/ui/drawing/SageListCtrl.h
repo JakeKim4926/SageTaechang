@@ -35,6 +35,7 @@ public:
 	void SetMutedText(LPCWSTR pszText, COLORREF clrText);
 	void SetBadgeColumn(int nColumn);
 	void SetRowStyle(int nState, const SageListRowStyle& style);
+	void SetDropLine(int nItem, BOOL bBelow);
 
 protected:
 	afx_msg int OnCreate(LPCREATESTRUCT lpCreateStruct);
@@ -56,6 +57,7 @@ private:
 	void DrawCheckBox(CDC* pDC, const CRect& rectImage, BOOL bChecked);
 	void DrawRowSeparator(int nItem, NMLVCUSTOMDRAW* pCD);
 	void DrawSelectionAccent(int nItem, NMLVCUSTOMDRAW* pCD);
+	void DrawDropLine(int nItem, NMLVCUSTOMDRAW* pCD);
 	void InvalidateItemRow(int nItem);
 	const SageListRowStyle* FindRowStyle(int nItem) const;
 	void DrawBadgeColumn(int nItem, BOOL bSelected, NMLVCUSTOMDRAW* pCD);
@@ -67,6 +69,8 @@ private:
 	int m_nHighlightCount;
 	BOOL m_bRowSeparator;
 	int m_nBadgeColumn;
+	int m_nDropLineItem;
+	BOOL m_bDropLineBelow;
 	CString m_strMutedText;
 	COLORREF m_clrMutedText;
 	CImageList m_imgRowSpacer;

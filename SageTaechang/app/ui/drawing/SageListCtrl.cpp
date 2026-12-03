@@ -51,6 +51,8 @@ CSageListCtrl::CSageListCtrl()
 	, m_nHighlightCount(0)
 	, m_bRowSeparator(FALSE)
 	, m_nBadgeColumn(SAGE_LIST_NO_BADGE_COLUMN)
+	, m_nDropLineItem(SAGE_LIST_NO_ITEM)
+	, m_bDropLineBelow(FALSE)
 	, m_clrMutedText(SAGE_COLOR_SECONDARY_TEXT) {
 }
 
@@ -206,6 +208,27 @@ void CSageListCtrl::DrawRowSeparator(int nItem, NMLVCUSTOMDRAW* pCD) {
 		rcItem.Width(), SAGE_LIST_GRID_THICKNESS, SAGE_COLOR_LIST_GRID);
 }
 
+void CSageListCtrl::SetDropLine(int nItem, BOOL bBelow) {
+	if (m_nDropLineItem == nItem && m_bDropLineBelow == bBelow)
+		return;
+	int nOldItem = m_nDropLineItem;
+	m_nDropLineItem = nItem;
+	m_bDropLineBelow = bBelow;
+	if (nOldItem != SAGE_LIST_NO_ITEM)
+		InvalidateItemRow(nOldItem);
+	if (nItem != SAGE_LIST_NO_ITEM)
+		InvalidateItemRow(nItem);
+}
+
+void CSageListCtrl::DrawDropLine(int nItem, NMLVCUSTOMDRAW* pCD) {
+	CRect rcItem;
+	if (!GetItemRect(nItem, rcItem, LVIR_BOUNDS))
+		return;
+	int nTop = m_bDropLineBelow ? rcItem.bottom - SAGE_LIST_DROP_LINE_THICKNESS : rcItem.top;
+	CDC* pDC = CDC::FromHandle(pCD->nmcd.hdc);
+	pDC->FillSolidRect(rcItem.left, nTop, rcItem.Width(), SAGE_LIST_DROP_LINE_THICKNESS, SAGE_COLOR_PRIMARY);
+}
+
 void CSageListCtrl::DrawSelectionAccent(int nItem, NMLVCUSTOMDRAW* pCD) {
 	CRect rcItem;
 	if (!GetItemRect(nItem, rcItem, LVIR_BOUNDS))
@@ -351,7 +374,7 @@ void CSageListCtrl::OnNMCustomDraw(NMHDR* pNMHDR, LRESULT* pResult) {
 		{
 			int nItem = static_cast<int>(pCD->nmcd.dwItemSpec);
 			BOOL bSelected = (GetItemState(nItem, LVIS_SELECTED) & LVIS_SELECTED) != 0;
-			if (m_bRowSeparator || bSelected)
+			if (m_bRowSeparator || bSelected || nItem == m_nDropLineItem)
 				*pResult |= CDRF_NOTIFYPOSTPAINT;
 			pCD->nmcd.uItemState &= ~CDIS_FOCUS;
 			if (bSelected) {
@@ -378,6 +401,8 @@ void CSageListCtrl::OnNMCustomDraw(NMHDR* pNMHDR, LRESULT* pResult) {
 				DrawRowSeparator(nItem, pCD);
 			if ((GetItemState(nItem, LVIS_SELECTED) & LVIS_SELECTED) != 0)
 				DrawSelectionAccent(nItem, pCD);
+			if (nItem == m_nDropLineItem)
+				DrawDropLine(nItem, pCD);
 			break;
 		}
 

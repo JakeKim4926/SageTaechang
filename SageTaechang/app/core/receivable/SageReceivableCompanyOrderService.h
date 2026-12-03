@@ -13,7 +13,7 @@ public:
     BOOL AddCompanyOrder(const SageReceivableCompanyOrderDto& dto, int& nNewOrderId, CString& strError);
     BOOL LoadAllCompanyOrders(CArray<SageReceivableCompanyOrderDto, SageReceivableCompanyOrderDto&>& arrOrder, CString& strError);
     BOOL LoadCompanyOrder(const CString& strCompanyName, SageReceivableCompanyOrderDto& dto, BOOL& bFound, CString& strError);
-    BOOL ChangeCompanyOrder(const SageReceivableCompanyOrderDto& dto, CString& strError);
+    BOOL ChangeCompanyOrder(const SageReceivableCompanyOrderDto& dto, int nOldSortOrder, CString& strError);
     BOOL SwapCompanyOrder(
         const SageReceivableCompanyOrderDto& dtoFirst,
         const SageReceivableCompanyOrderDto& dtoSecond,
